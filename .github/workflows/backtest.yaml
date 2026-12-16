@@ -20,8 +20,21 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
 
+      # Reuse data from earlier runs (Yahoo often rate-limits runner IPs, so never re-download what we have)
+      - uses: actions/cache@v4
+        with:
+          path: data
+          key: idx-data-${{ github.run_id }}
+          restore-keys: idx-data-
+
+      # CSVs committed in the repo under data/ are used as-is; only missing tickers are downloaded.
       - name: Download real IDX history (Yahoo Finance)
         run: python3 tools/fetch_yahoo.py "${{ inputs.tickers }}" 10y
+
+      - name: Require enough data
+        run: |
+          n=$(ls data/*.csv 2>/dev/null | wc -l); echo "$n ticker files available"
+          if [ "$n" -lt 5 ]; then echo "::error::Only $n tickers available. Yahoo is blocking this runner: run tools/fetch_yahoo.py on your own PC/phone and commit data/*.csv, then re-run."; exit 1; fi
 
       - name: Install Kotlin compiler
         run: |
