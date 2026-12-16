@@ -43,6 +43,7 @@ import com.idxtascope.ui.AboutScreen
 import com.idxtascope.ui.AppTheme
 import com.idxtascope.ui.GlassBackground
 import com.idxtascope.ui.glassFill
+import androidx.activity.viewModels
 import com.idxtascope.ui.DetailPane
 import com.idxtascope.ui.StockbitScreen
 import com.idxtascope.ui.StocksViewModel
@@ -50,6 +51,11 @@ import com.idxtascope.ui.WatchlistPane
 
 @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
 class MainActivity : ComponentActivity() {
+    private val vm: StocksViewModel by viewModels()
+
+    override fun onStart() { super.onStart(); vm.setActive(true) }
+    override fun onStop() { vm.setActive(false); super.onStop() }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
@@ -69,6 +75,11 @@ fun AppRoot(width: WindowWidthSizeClass, vm: StocksViewModel = viewModel()) {
     val wide = width != WindowWidthSizeClass.Compact              // tablets, foldables, landscape
     val snack = remember { SnackbarHostState() }
     val selected = st.items.firstOrNull { it.symbol == st.selected }
+    val liveText = when {
+        !st.live -> "Live updates off"
+        st.marketOpen -> "Live · updates every 15 s · data delayed ~10 min"
+        else -> "Market closed · showing last close"
+    }
 
     LaunchedEffect(st.message) {
         st.message?.let { snack.showSnackbar(it); vm.clearMessage() }
@@ -81,11 +92,12 @@ fun AppRoot(width: WindowWidthSizeClass, vm: StocksViewModel = viewModel()) {
                 WatchlistPane(
                     st.items, st.selected, highlightSelected = true,
                     onSelect = vm::select, onAdd = vm::add, onRefresh = vm::refresh,
+                    live = st.live, marketOpen = st.marketOpen, onToggleLive = vm::toggleLive,
                     modifier = Modifier.width(380.dp).fillMaxHeight(),
                 )
                 VerticalDivider()
                 DetailPane(
-                    selected, st.range, vm::setRange, vm::remove, onRetry = vm::refresh, onBack = null,
+                    selected, st.range, vm::setRange, vm::remove, onRetry = vm::refresh, onBack = null, liveStatus = liveText,
                     modifier = Modifier.weight(1f).fillMaxHeight(),
                 )
             }
@@ -93,13 +105,14 @@ fun AppRoot(width: WindowWidthSizeClass, vm: StocksViewModel = viewModel()) {
             DetailPane(
                 selected, st.range, vm::setRange,
                 onRemove = { vm.remove(it); phoneDetail = false },
-                onRetry = vm::refresh, onBack = { phoneDetail = false }, modifier = mod,
+                onRetry = vm::refresh, onBack = { phoneDetail = false }, liveStatus = liveText, modifier = mod,
             )
         } else {
             WatchlistPane(
                 st.items, st.selected, highlightSelected = false,
                 onSelect = { vm.select(it); phoneDetail = true },
-                onAdd = vm::add, onRefresh = vm::refresh, modifier = mod,
+                onAdd = vm::add, onRefresh = vm::refresh,
+                live = st.live, marketOpen = st.marketOpen, onToggleLive = vm::toggleLive, modifier = mod,
             )
         }
     }

@@ -67,6 +67,9 @@ fun WatchlistPane(
     onSelect: (String) -> Unit,
     onAdd: (String) -> Unit,
     onRefresh: () -> Unit,
+    live: Boolean = false,
+    marketOpen: Boolean = false,
+    onToggleLive: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var adding by rememberSaveable { mutableStateOf(false) }
@@ -75,6 +78,12 @@ fun WatchlistPane(
             colors = glassBarColors(),
             title = { Text("Market overview") },
             actions = {
+                TextButton(onClick = onToggleLive) {
+                    Text(
+                        when { !live -> "Live off"; marketOpen -> "● LIVE"; else -> "Market closed" },
+                        color = if (live && marketOpen) UpColor else NeutralColor, fontWeight = FontWeight.Bold, fontSize = 12.sp,
+                    )
+                }
                 IconButton(onClick = onRefresh) { Icon(Icons.Default.Refresh, "Refresh") }
                 IconButton(onClick = { adding = true }) { Icon(Icons.Default.Add, "Add ticker") }
             },
@@ -171,6 +180,7 @@ fun DetailPane(
     onRemove: (String) -> Unit,
     onRetry: () -> Unit,
     onBack: (() -> Unit)?,
+    liveStatus: String? = null,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier) {
@@ -215,6 +225,7 @@ fun DetailPane(
                     Spacer(Modifier.weight(1f))
                     SignalChip(a.signal)
                 }
+                if (liveStatus != null) Text(liveStatus, style = MaterialTheme.typography.bodySmall, color = NeutralColor, modifier = Modifier.padding(top = 2.dp))
             }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

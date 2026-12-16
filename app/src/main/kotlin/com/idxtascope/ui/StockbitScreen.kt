@@ -71,7 +71,9 @@ private fun symbolUrl(code: String) = "https://stockbit.com/symbol/$code"
 private val STAY_HOSTS = listOf(
     "stockbit.com",
     "google.com", "gstatic.com", "googleusercontent.com", "googleapis.com",
-    "apple.com", "facebook.com",
+    "apple.com",
+    // Facebook login (dialog/oauth, SDK scripts, CDN and short links)
+    "facebook.com", "facebook.net", "fbcdn.net", "fb.com", "fb.me", "fbsbx.com",
 )
 
 /** Origins whose cookies are saved/restored with the session file. */
@@ -145,6 +147,8 @@ fun StockbitScreen(symbol: String?, modifier: Modifier = Modifier) {
         null -> false
         "http", "https" -> if (staysInApp(uri)) false else { openCustomTab(ctx, uri.toString()); true }
         "about", "blob", "data", "javascript", "file" -> false
+        // Facebook tries to hand login over to its native app; keep the flow in the WebView instead
+        "fb", "fbapi", "fbauth2", "fb-messenger", "fbconnect" -> true
         "intent" -> {
             try {
                 val i = Intent.parseUri(uri.toString(), Intent.URI_INTENT_SCHEME)
