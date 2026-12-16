@@ -21,7 +21,12 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      # packages: '' skips the action's default "sdkmanager tools" install, which fails
+      # ("Failed to find package 'tools'") with current cmdline-tools. It still accepts the licenses,
+      # and Gradle downloads the platform/build-tools it needs.
       - uses: android-actions/setup-android@v3
+        with:
+          packages: ''
 
       # No committed wrapper needed: Gradle is provisioned here.
       - uses: gradle/actions/setup-gradle@v4
